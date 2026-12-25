@@ -1,0 +1,36 @@
+name: Band Studio compiler probe
+on:
+  push:
+    paths:
+      - '.github/workflows/compiler-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fetch upstream compiler
+        shell: pwsh
+        run: |
+          git clone --depth 1 https://github.com/ooflet/Mi-Create.git upstream
+          if ($LASTEXITCODE -ne 0) { throw 'Clone failed' }
+          git -C upstream rev-parse HEAD
+      - name: Inspect executables
+        shell: pwsh
+        run: |
+          Set-Location upstream/src/compiler
+          Get-ChildItem | Select-Object Name,Length
+          Get-FileHash compile.exe,unpack.exe
+          foreach ($exe in @('compile.exe','unpack.exe')) {
+            $p = Start-Process -FilePath (Join-Path (Get-Location) $exe) -ArgumentList '--help' -PassThru -NoNewWindow -RedirectStandardOutput "$env:RUNNER_TEMP/$exe.stdout.txt" -RedirectStandardError "$env:RUNNER_TEMP/$exe.stderr.txt"
+            if (-not $p.WaitForExit(15000)) { $p.Kill(); Write-Warning "$exe timed out" } else { Write-Host "$exe exit: $($p.ExitCode)" }
+            Get-Content "$env:RUNNER_TEMP/$exe.stdout.txt","$env:RUNNER_TEMP/$exe.stderr.txt"
+          }
+      - name: Save diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiler-diagnostics
+          path: ${{ runner.temp }}/*.exe.*.txt

@@ -1,0 +1,107 @@
+{
+  "status": "design-specification-only",
+  "device": "xiaomi_band_8",
+  "deviceType": 9,
+  "width": 192,
+  "height": 490,
+  "faces": [
+    {
+      "id": "01",
+      "name": "Modern",
+      "background": "#080a0c",
+      "accent": "#c5fa59",
+      "style": "digital",
+      "requestedWidgets": [
+        "hour",
+        "minute",
+        "battery",
+        "steps"
+      ],
+      "validation": "pending"
+    },
+    {
+      "id": "03",
+      "name": "Future",
+      "background": "#060e14",
+      "accent": "#47e0e5",
+      "style": "digital",
+      "requestedWidgets": [
+        "hour",
+        "minute",
+        "battery",
+        "steps"
+      ],
+      "validation": "pending"
+    },
+    {
+      "id": "05",
+      "name": "Zumrut",
+      "background": "#123a31",
+      "accent": "#e6d5a4",
+      "style": "arabic",
+      "requestedWidgets": [
+        "hour",
+        "minute",
+        "battery",
+        "steps"
+      ],
+      "validation": "pending"
+    },
+    {
+      "id": "06",
+      "name": "Chronograph",
+      "background": "#080a0d",
+      "accent": "#ff663b",
+      "style": "analog-digital",
+      "requestedWidgets": [
+        "hour",
+        "minute",
+        "battery",
+        "steps"
+      ],
+      "validation": "pending"
+    },
+    {
+      "id": "07",
+      "name": "Orbit",
+      "background": "#080711",
+      "accent": "#c6b5ff",
+      "style": "digital",
+      "requestedWidgets": [
+        "hour",
+        "minute",
+        "battery",
+        "steps"
+      ],
+      "validation": "pending"
+    },
+    {
+      "id": "09",
+      "name": "Editorial",
+      "background": "#e6e4dc",
+      "accent": "#171717",
+      "style": "digital",
+      "requestedWidgets": [
+        "hour",
+        "minute",
+        "battery",
+        "steps"
+      ],
+      "validation": "pending"
+    },
+    {
+      "id": "10",
+      "name": "Terminal",
+      "background": "#030706",
+      "accent": "#71ff9c",
+      "style": "digital",
+      "requestedWidgets": [
+        "hour",
+        "minute",
+        "battery",
+        "steps"
+      ],
+      "validation": "pending"
+    }
+  ]
+}

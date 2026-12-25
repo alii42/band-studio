@@ -17,6 +17,7 @@ jobs:
       - shell: pwsh
         run: |
           git clone https://github.com/alii42/band-studio.git project
+          git -C project checkout $env:GITHUB_SHA
           git clone https://github.com/ooflet/Mi-Create.git upstream
           git -C upstream checkout d7aa9e682d43a2454363dbaaba809125901f7b06
           python -m pip install Pillow
@@ -189,8 +190,9 @@ jobs:
           if not ok: raise SystemExit("Roundtrip validation failed")
           '@ | Set-Content -Encoding utf8 verify.py
           python verify.py
+          if ($LASTEXITCODE -ne 0) { throw 'Verification failed' }
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.design }}-DRAFT-UNVALIDATED
+          name: ${{ matrix.design }}-V3-DEVICE-UNTESTED
           path: prototype/

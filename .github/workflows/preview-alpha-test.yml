@@ -1,0 +1,146 @@
+name: RGBA preview differential test
+on:
+  push:
+    paths: ['.github/workflows/preview-alpha-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        design: [Modern]
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - shell: pwsh
+        run: |
+          git clone https://github.com/ooflet/Mi-Create.git upstream
+          git -C upstream checkout d7aa9e682d43a2454363dbaaba809125901f7b06
+          python -m pip install Pillow
+      - shell: pwsh
+        env:
+          DESIGN: ${{ matrix.design }}
+        run: |
+          @'
+          from pathlib import Path
+          import os
+          name=os.environ["DESIGN"]
+          ids={"Modern":1461256429,"Future":1461256430,"Zumrut":1461256431,"Chronograph":1461256432,"Orbit":1461256433,"Editorial":1461256434,"Terminal":1461256435}
+          palettes={"Modern":("#080a0c","#c5fa59"),"Future":("#060e14","#47e0e5"),"Zumrut":("#123a31","#e6d5a4"),"Chronograph":("#080a0d","#ff663b"),"Orbit":("#080711","#c6b5ff"),"Editorial":("#e6e4dc","#171717"),"Terminal":("#030706","#71ff9c")}
+          base,accent=palettes[name]
+          from PIL import Image, ImageDraw, ImageFont
+          import xml.etree.ElementTree as E
+          p=Path("prototype")
+          (p/"images").mkdir(parents=True,exist_ok=True)
+          (p/"output").mkdir(exist_ok=True)
+          def font(size): return ImageFont.truetype("C:/Windows/Fonts/arial.ttf",size)
+          bg=Image.new("RGBA",(192,490),base)
+          d=ImageDraw.Draw(bg)
+          if name=="Orbit":
+              d.ellipse((12,60,180,245),outline=accent,width=2)
+          elif name=="Future":
+              d.rectangle((20,55,172,250),outline=accent,width=2)
+          elif name=="Terminal":
+              for y in range(55,250,12): d.line((20,y,172,y),fill="#183b28")
+          elif name=="Zumrut":
+              d.polygon([(96,48),(177,150),(96,252),(15,150)],outline=accent,width=2)
+          elif name=="Chronograph":
+              d.rounded_rectangle((20,55,172,250),radius=35,outline=accent,width=3)
+          elif name=="Editorial":
+              d.rounded_rectangle((20,150,172,250),radius=12,fill="#202020")
+          d.rounded_rectangle((24,266,168,342),radius=18,fill="#202326")
+          d.rounded_rectangle((24,350,168,425),radius=18,fill="#202326")
+          for y,label in [(40,name.upper()),(275,"PIL %"),(359,"ADIM")]:
+              d.text((96,y),label,font=font(17),anchor="mt",fill="#91a9b8")
+          d.line((24,265,168,265),fill="#37505c",width=2)
+          d.line((24,350,168,350),fill="#37505c",width=2)
+          bg.convert("RGB").save(p/"images/bg.png")
+          root=E.Element("FaceProject",DeviceType="9",Id=str(ids[name]))
+          screen=E.SubElement(root,"Screen",Title=name,Bitmap="preview.png")
+          E.SubElement(screen,"Widget",Shape="30",Name="Background",Bitmap="bg.png",X="0",Y="0",Width="192",Height="490",Alpha="255",Visible_Src="0")
+          preview=bg.copy()
+          def number(widget,source,x,y,w,h,count,size,color,sample):
+              files=[]
+              for n in range(10):
+                  im=Image.new("RGBA",(w,h))
+                  ImageDraw.Draw(im).text((w/2,h/2),(chr(0x660+n) if name=="Zumrut" else str(n)),font=ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf",size),anchor="mm",fill=color)
+                  fn=f"{widget}_{n}.png"
+                  im.save(p/"images"/fn)
+                  files.append(fn)
+              E.SubElement(screen,"Widget",Shape="32",Name=widget,BitmapList="|".join(files),X=str(x),Y=str(y),Width=str(w),Height=str(h),Alpha="255",Visible_Src="0",Digits=str(count),Alignment="0",Value_Src=source,Spacing="0",Blanking="0")
+              for i,n in enumerate(sample):
+                  im=Image.open(p/"images"/files[int(n)])
+                  preview.alpha_composite(im,(x+i*w,y))
+          number("Hour","0811",32,65,64,88,2,86,("#171717" if name=="Editorial" else accent),"12")
+          number("Minute","1011",32,155,64,88,2,86,( "#e6e4dc" if name=="Editorial" else accent),"34")
+          number("Battery","0841",54,300,28,36,3,32,"#ffffff","089")
+          number("Steps","0821",26,384,28,40,5,30,"#ffffff","06428")
+          preview.save(p/"full-preview.png")
+          preview.convert("RGBA").resize((122,310),Image.Resampling.LANCZOS).save(p/"images/preview.png")
+          E.ElementTree(root).write(p/"studio.fprj",encoding="utf-8",xml_declaration=True)
+          '@ | Set-Content -Encoding utf8 generate.py
+          python generate.py
+          if ($LASTEXITCODE -ne 0) { throw 'Generation failed' }
+      - shell: pwsh
+        env:
+          DESIGN: ${{ matrix.design }}
+        run: |
+          $ids = @{Modern=1461256429; Future=1461256430; Zumrut=1461256431; Chronograph=1461256432; Orbit=1461256433; Editorial=1461256434; Terminal=1461256435}
+          $id = [string]$ids[$env:DESIGN]
+          $p = (Resolve-Path prototype).Path
+          & ./upstream/src/compiler/compile.exe -b "$p\studio.fprj" "$p\output" "$($env:DESIGN).face" $id
+          if ($LASTEXITCODE -ne 0) { throw 'Compiler failed' }
+          $files = Get-ChildItem "$p/output" -Recurse -File
+          $files | Select-Object FullName,Length
+          if (-not ($files | Where-Object { $_.Extension -eq '.face' -and $_.Length -gt 0 })) { throw 'No FACE output' }
+      - shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/m0tral/UnpackMiColorFace/releases/download/v4.15/UnpackMiColorFace_v415.zip -OutFile decoder.zip
+          Expand-Archive decoder.zip decoder
+          Get-ChildItem decoder -Recurse -Filter *.exe | Select-Object FullName,Length
+          @'
+          from pathlib import Path
+          import hashlib,json,subprocess
+          from PIL import Image
+          import xml.etree.ElementTree as E
+          p=Path("prototype").resolve()
+          f=next((p/"output").glob("*.face"))
+          root=E.parse(p/"studio.fprj").getroot()
+          assert root.attrib["DeviceType"]=="9"
+          assert Image.open(p/"images/preview.png").size==(122,310)
+          assert Image.open(p/"images/bg.png").size==(192,490)
+          for w in root.iter("Widget"):
+              for n in (w.get("BitmapList") or w.get("Bitmap") or "").split("|"):
+                  assert (p/"images"/n).is_file(),n
+          exe=next(Path("decoder").rglob("UnpackMiColorFace.exe")).resolve()
+          dest=p/"roundtrip";dest.mkdir(exist_ok=True)
+          try:
+              bfile=dest/"Modern.bin"
+              bfile.write_bytes(f.read_bytes())
+              r=subprocess.run([str(exe),str(bfile)],input=b"\n",capture_output=True,timeout=30,cwd=dest)
+              log=(r.stdout+r.stderr).decode(errors="replace")
+              ok=r.returncode==0 and any(dest.rglob("*.png")) and "Exception" not in log
+          except subprocess.TimeoutExpired:
+              log="TIMEOUT";ok=False
+          print(log)
+          import struct
+          b=f.read_bytes()
+          off=struct.unpack_from("<I",b,32)[0]
+          assert off+12<=len(b)
+          w,h,n=struct.unpack_from("<HHI",b,off+4)
+          print("PREVIEW",json.dumps(dict(offset=off,width=w,height=h,length=n,remaining=len(b)-off-12,header=b[off:off+32].hex())))
+          assert off+12+n<=len(b)
+          assert (w,h)==(122,310)
+          (dest/"unpack.log").write_text(log,encoding="utf-8")
+          report={"file":f.name,"bytes":f.stat().st_size,"sha256":hashlib.sha256(f.read_bytes()).hexdigest(),"source_checks":True,"roundtrip":ok,"device_test":False,"installation_approved":False}
+          (p/"verification.json").write_text(json.dumps(report,indent=2))
+          print(json.dumps(report))
+          '@ | Set-Content -Encoding utf8 verify.py
+          python verify.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.design }}-DRAFT-UNVALIDATED
+          path: prototype/

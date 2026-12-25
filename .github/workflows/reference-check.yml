@@ -1,0 +1,48 @@
+name: Reference binary check
+on:
+  push:
+    paths: ['.github/workflows/reference-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - shell: pwsh
+        run: |
+          git clone https://github.com/ooflet/Mi-Create.git upstream
+          git -C upstream checkout d7aa9e682d43a2454363dbaaba809125901f7b06
+          git clone https://github.com/Chriz76/Xiaomi-Mi-Band-8-Surfr-Watchface-Notifications.git reference
+          Expand-Archive reference/watch-face.zip reference/extracted
+          Get-ChildItem reference/extracted -Recurse | Select-Object FullName,Length
+      - shell: pwsh
+        run: |
+          @'
+          from pathlib import Path
+          import subprocess, hashlib
+          exe=Path("upstream/src/compiler/unpack.exe").resolve()
+          report=Path("report").resolve()
+          report.mkdir()
+          for f in Path("reference/extracted").rglob("*"):
+              if not f.is_file(): continue
+              b=f.read_bytes()
+              print(f.name,len(b),hashlib.sha256(b).hexdigest(),b[:96].hex())
+              if f.suffix.lower() not in (".bin",".face"): continue
+              dest=report/f.stem
+              dest.mkdir(exist_ok=True)
+              try:
+                  r=subprocess.run([str(exe),str(f.resolve())],input=b"\n",capture_output=True,timeout=30,cwd=dest)
+                  log=(r.stdout+r.stderr).decode(errors="replace")
+              except subprocess.TimeoutExpired:
+                  log="TIMEOUT"
+              print(log)
+              (dest/"unpack.log").write_text(log,encoding="utf-8")
+          '@ | Set-Content -Encoding utf8 reference_check.py
+          python reference_check.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reference-diagnostics
+          path: report/

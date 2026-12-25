@@ -1,0 +1,97 @@
+name: Build corrected collection drafts
+on:
+  push:
+    paths: ['.github/workflows/build-collection-v2.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        design: [Future, Zumrut, Chronograph, Orbit, Editorial, Terminal]
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - shell: pwsh
+        run: |
+          git clone https://github.com/ooflet/Mi-Create.git upstream
+          git -C upstream checkout d7aa9e682d43a2454363dbaaba809125901f7b06
+          python -m pip install Pillow
+      - shell: pwsh
+        env:
+          DESIGN: ${{ matrix.design }}
+        run: |
+          @'
+          from pathlib import Path
+          import os
+          name=os.environ["DESIGN"]
+          palettes={"Future":("#060e14","#47e0e5"),"Zumrut":("#123a31","#e6d5a4"),"Chronograph":("#080a0d","#ff663b"),"Orbit":("#080711","#c6b5ff"),"Editorial":("#e6e4dc","#171717"),"Terminal":("#030706","#71ff9c")}
+          base,accent=palettes[name]
+          from PIL import Image, ImageDraw, ImageFont
+          import xml.etree.ElementTree as E
+          p=Path("prototype")
+          (p/"images").mkdir(parents=True,exist_ok=True)
+          (p/"output").mkdir(exist_ok=True)
+          def font(size): return ImageFont.truetype("C:/Windows/Fonts/arial.ttf",size)
+          bg=Image.new("RGBA",(192,490),base)
+          d=ImageDraw.Draw(bg)
+          if name=="Orbit":
+              d.ellipse((12,60,180,245),outline=accent,width=2)
+          elif name=="Future":
+              d.rectangle((20,55,172,250),outline=accent,width=2)
+          elif name=="Terminal":
+              for y in range(55,250,12): d.line((20,y,172,y),fill="#183b28")
+          elif name=="Zumrut":
+              d.polygon([(96,48),(177,150),(96,252),(15,150)],outline=accent,width=2)
+          elif name=="Chronograph":
+              d.rounded_rectangle((20,55,172,250),radius=35,outline=accent,width=3)
+          elif name=="Editorial":
+              d.rounded_rectangle((20,150,172,250),radius=12,fill="#202020")
+          d.rounded_rectangle((24,266,168,342),radius=18,fill="#202326")
+          d.rounded_rectangle((24,350,168,425),radius=18,fill="#202326")
+          for y,label in [(40,name.upper()),(275,"PIL %"),(359,"ADIM")]:
+              d.text((96,y),label,font=font(17),anchor="mt",fill="#91a9b8")
+          d.line((24,265,168,265),fill="#37505c",width=2)
+          d.line((24,350,168,350),fill="#37505c",width=2)
+          bg.convert("RGB").save(p/"images/bg.png")
+          root=E.Element("FaceProject",DeviceType="9",Id="1461256429")
+          screen=E.SubElement(root,"Screen",Title=name,Bitmap="preview.png")
+          E.SubElement(screen,"Widget",Shape="30",Name="Background",Bitmap="bg.png",X="0",Y="0",Width="192",Height="490",Alpha="255",Visible_Src="0")
+          preview=bg.copy()
+          def number(name,source,x,y,w,h,count,size,color,sample):
+              files=[]
+              for n in range(10):
+                  im=Image.new("RGBA",(w,h))
+                  ImageDraw.Draw(im).text((w/2,h/2),str(n),font=ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf",size),anchor="mm",fill=color)
+                  fn=f"{name}_{n}.png"
+                  im.save(p/"images"/fn)
+                  files.append(fn)
+              E.SubElement(screen,"Widget",Shape="32",Name=name,BitmapList="|".join(files),X=str(x),Y=str(y),Width=str(w),Height=str(h),Alpha="255",Visible_Src="0",Digits=str(count),Alignment="0",Value_Src=source,Spacing="0",Blanking="0")
+              for i,n in enumerate(sample):
+                  im=Image.open(p/"images"/files[int(n)])
+                  preview.alpha_composite(im,(x+i*w,y))
+          number("Hour","0811",32,65,64,88,2,86,("#171717" if name=="Editorial" else accent),"12")
+          number("Minute","1011",32,155,64,88,2,86,( "#e6e4dc" if name=="Editorial" else accent),"34")
+          number("Battery","0841",54,300,28,36,3,32,"#ffffff","089")
+          number("Steps","0821",26,384,28,40,5,30,"#ffffff","06428")
+          preview.save(p/"full-preview.png")
+          preview.convert("RGB").resize((122,310),Image.Resampling.LANCZOS).save(p/"images/preview.png")
+          E.ElementTree(root).write(p/"studio.fprj",encoding="utf-8",xml_declaration=True)
+          '@ | Set-Content -Encoding utf8 generate.py
+          python generate.py
+          if ($LASTEXITCODE -ne 0) { throw 'Generation failed' }
+      - shell: pwsh
+        run: |
+          $p = (Resolve-Path prototype).Path
+          & ./upstream/src/compiler/compile.exe -b "$p\studio.fprj" "$p\output" studio.face 1461256429
+          if ($LASTEXITCODE -ne 0) { throw 'Compiler failed' }
+          $files = Get-ChildItem "$p/output" -Recurse -File
+          $files | Select-Object FullName,Length
+          if (-not ($files | Where-Object { $_.Extension -eq '.face' -and $_.Length -gt 0 })) { throw 'No FACE output' }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.design }}-DRAFT-UNVALIDATED
+          path: prototype/

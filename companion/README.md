@@ -7,6 +7,8 @@ cd ~/band8-lab/band-studio
 python companion/server.py
 ```
 
+Termux sistem/Python saat dilimi verisi yoksa yeni Türkiye kayıtları için UTC+03 kullanılır (2017 ve sonrası). Tarihsel veya farklı bölgeler için `python -m pip install tzdata` ile IANA verisini kurun. Resmî saat dilimi değişikliklerinde tzdata güncellenmelidir.
+
 Android tarayıcısında http://127.0.0.1:8765 açılır. Veri varsayılan olarak ~/.band-studio/planner.json altında kalır. iPhone'a aktarım için arayüzden ICS indirilir ve iPhone Takvim'e içe aktarılır. iPhone Takvim bildirimleri ve Mi Fitness bildirim iletimi kullanıcı tarafından etkinleştirilmelidir; iOS aktarımı ve fiziksel Band 8 üzerinde henüz test edilmemiştir. Aynı takvimin tekrar içe aktarılması bazı takvim uygulamalarında çift kayıt oluşturabilir. Android tabletin bildirimleri iPhone'a eşleştirilmiş bilekliğe doğrudan gitmez.
 
 ```sh

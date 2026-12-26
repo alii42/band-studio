@@ -1,10 +1,8 @@
 """Private loopback web UI for Android/Termux; Python standard library."""
-from datetime import datetime
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-from zoneinfo import ZoneInfo
 import argparse, json, secrets
-from planner import validate, save, calendar, next_events
+from planner import validate, save, calendar, next_events, local_now
 from prayer import fetch_month
 
 ROOT=Path(__file__).resolve().parent
@@ -38,13 +36,16 @@ def main():
             try:
                 if self.path=="/":
                     return self.send((ROOT/"index.html").read_text(encoding="utf-8").replace("__TOKEN__",TOKEN),"text/html; charset=utf-8")
+                if self.path=="/favicon.ico": return self.send(b"","image/x-icon",204)
                 data=load()
                 if self.path=="/api/state": return self.json({"data":data,"upcoming":next_events(data)})
                 if self.path=="/calendar.ics":
-                    today=datetime.now(ZoneInfo(data["timezone"])).date()
+                    today=local_now(data["timezone"]).date()
                     return self.send(calendar(data,today),"text/calendar; charset=utf-8",extra=("Content-Disposition",'attachment; filename="band-studio.ics"'))
                 self.json({"error":"Not found"},404)
-            except Exception as e: self.json({"error":str(e)},400)
+            except Exception as e:
+                self.log_error("GET failed: %s: %s",type(e).__name__,str(e))
+                self.json({"error":str(e)},500)
         def do_POST(self):
             if not self.trusted() or self.headers.get("X-Band-Token")!=TOKEN or self.headers.get("Content-Type")!="application/json":
                 return self.json({"error":"Forbidden"},403)
@@ -58,6 +59,7 @@ def main():
                 data=save(path,body)
                 self.json({"data":data,"upcoming":next_events(data)})
             except Exception as e: self.json({"error":str(e)},400)
-    print(f"Band Studio: http://127.0.0.1:{args.port}",flush=True)
-    HTTPServer(("127.0.0.1",args.port),Handler).serve_forever()
+    with HTTPServer(("127.0.0.1",args.port),Handler) as server:
+        print(f"Band Studio: http://127.0.0.1:{args.port}",flush=True)
+        server.serve_forever()
 if __name__=="__main__": main()

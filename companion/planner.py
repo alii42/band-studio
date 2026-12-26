@@ -1,12 +1,34 @@
 """Local planner; no BLE access, no invented prayer times."""
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import json
+import os
 import uuid
 
 PRAYERS = ("İmsak", "Güneş", "Öğle", "İkindi", "Akşam", "Yatsı")
 KINDS = ("prayer", "task", "lesson", "reminder")
+
+def resolve_timezone(key):
+    """Prefer IANA data; recover on Android installs without Python tzdata."""
+    try:
+        return ZoneInfo(key)
+    except ZoneInfoNotFoundError:
+        if key != "Europe/Istanbul":
+            raise ValueError("Saat dilimi verisi eksik. python -m pip install tzdata")
+        prefix = os.environ.get("PREFIX")
+        if prefix:
+            try:
+                with (Path(prefix) / "share/zoneinfo/Europe/Istanbul").open("rb") as f:
+                    return ZoneInfo.from_file(f, key=key)
+            except (OSError, ValueError):
+                pass
+        # Turkey has used UTC+03 year-round since 2016.
+        # Fixed-offset fallback is only used for modern schedules.
+        return timezone(timedelta(hours=3), "Europe/Istanbul")
+
+def local_now(key="Europe/Istanbul"):
+    return datetime.now(resolve_timezone(key))
 
 def validate(data):
     if not isinstance(data, dict) or not isinstance(data.get("events"), list):
@@ -16,7 +38,7 @@ def validate(data):
     tz = data.get("timezone", "Europe/Istanbul")
     if not isinstance(tz, str):
         raise ValueError("Saat dilimi geçersiz")
-    ZoneInfo(tz)
+    zone=resolve_timezone(tz)
     out, ids = [], set()
     for item in data["events"]:
         if not isinstance(item, dict):
@@ -30,6 +52,8 @@ def validate(data):
         day = item.get("date")
         if day and (not isinstance(day,str) or date.fromisoformat(day).isoformat()!=day):
             raise ValueError("Tarih YYYY-AA-GG olmalı")
+        if day and isinstance(zone, timezone) and date.fromisoformat(day)<date(2017,1,1):
+            raise ValueError("2017 öncesi tarih için IANA saat dilimi verisi gerekli (tzdata)")
         weekdays = item.get("weekdays")
         if weekdays is not None and (not isinstance(weekdays,list) or not weekdays or any(type(d) is not int or d not in range(7) for d in weekdays)):
             raise ValueError("Haftanın günleri geçersiz")
@@ -59,7 +83,9 @@ def validate(data):
 
 def occurrences(data, start, days=31):
     data=validate(data)
-    tz=ZoneInfo(data["timezone"])
+    tz=resolve_timezone(data["timezone"])
+    if isinstance(tz, timezone) and start<date(2017,1,1):
+        raise ValueError("2017 öncesi takvim için tzdata gerekli")
     for i in range(days):
         day=start+timedelta(days=i)
         for item in data["events"]:
@@ -69,7 +95,7 @@ def occurrences(data, start, days=31):
             yield at,item
 
 def next_events(data, now=None):
-    tz=ZoneInfo(data.get("timezone","Europe/Istanbul"))
+    tz=resolve_timezone(data.get("timezone","Europe/Istanbul"))
     now=now.astimezone(tz) if now else datetime.now(tz)
     items=sorted(occurrences(data,now.date(),31),key=lambda pair:pair[0])
     return [dict(at=at.isoformat(),title=item["title"],kind=item["kind"],minutes=max(0,int((at-now).total_seconds()//60))) for at,item in items if at>=now]

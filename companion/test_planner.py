@@ -1,9 +1,10 @@
 import unittest
 from datetime import date, datetime
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from unittest.mock import patch
 from tempfile import TemporaryDirectory
 from pathlib import Path
-from planner import validate,calendar,next_events,save
+from planner import validate,calendar,next_events,save,resolve_timezone
 
 class PlannerTests(unittest.TestCase):
     def setUp(self):
@@ -36,3 +37,13 @@ class PlannerTests(unittest.TestCase):
     def test_long_lines_fold_utf8(self):
         self.data["events"][1]["title"]="ş"*100
         self.assertTrue(all(len(x.encode())<=75 for x in calendar(self.data,date(2026,12,26),1).splitlines()))
+
+    def test_missing_tzdata_istanbul(self):
+        with patch("planner.ZoneInfo",side_effect=ZoneInfoNotFoundError("missing")), patch.dict("os.environ",{},clear=True):
+            self.assertEqual(resolve_timezone("Europe/Istanbul").utcoffset(None).total_seconds(),10800)
+            self.assertIn("DTSTART:20261226T093000Z",calendar(self.data,date(2026,12,26),2))
+            self.assertEqual(next_events({"events":[]}),[])
+            with self.assertRaises(ValueError):
+                resolve_timezone("America/New_York")
+            with self.assertRaises(ValueError):
+                calendar(self.data,date(2010,1,1),2)

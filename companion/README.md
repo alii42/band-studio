@@ -16,3 +16,11 @@ python -m unittest discover -s companion -v
 ```
 
 Cihaz eşleştirmesi, auth key, firmware ve BLE üzerinde işlem yapılmaz.
+
+## Otomatik İstanbul namaz takvimi (iPhone)
+
+Takvim URL'si: https://raw.githubusercontent.com/alii42/band-studio/main/feeds/istanbul.ics
+
+GitHub Actions günlük olarak 7 geçmiş + 90 gelecek gün için İstanbul namaz vakitlerini alır; tamamı doğrulanmadan eski dosyanın üzerine yazılmaz. Bu kaynak halka açık genel şehir takvimidir, kişisel program veya görevler içermez. AlAdhan yöntem 13, standart ikindi hesaplanır; resmî Diyanet vakitleri değildir. Güneş yalnızca gösterilir, beş vakitte uyarı vardır.
+
+iPhone Takvim → Takvimler → Takvim Ekle → Abone Olunan Takvim Ekle → URL. Takvimin bilgi ekranından etkinlik uyarıları açılır. iOS yenileme zamanını kendi belirler; çevrimdışı önceden senkronize edilmiş kayıtlar kullanılabilir. Mi Fitness bildirim aktarımı ayrıca etkin olmalıdır; fiziksel Band 8 ile doğrulanmamıştır. Önceden içe aktarılan kayıtlar otomatik silinmez.

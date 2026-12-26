@@ -1,0 +1,45 @@
+name: Refresh Istanbul Prayer Subscription
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'companion/prayer_feed.py'
+      - 'companion/test_prayer_feed.py'
+      - 'companion/prayer.py'
+      - 'companion/planner.py'
+      - '.github/workflows/prayer-feed.yml'
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: istanbul-prayer-feed
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Test prayer feed and calendar
+        run: python -m unittest discover -s companion -v
+      - name: Fetch 97 days of calculated prayer times
+        run: |
+          for attempt in 1 2 3; do
+            if python companion/prayer_feed.py; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+      - name: Publish only public prayer calendar
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add feeds/istanbul.ics
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Refresh Istanbul prayer subscription"
+          git pull --rebase origin main
+          git push origin HEAD:main

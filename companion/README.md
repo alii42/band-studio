@@ -1,0 +1,16 @@
+# Band Studio — Günüm
+
+Android Termux (Python 3.11+), internet veya BLE gerektirmez. Güncel namaz vakitleri **tahmin edilmez**; kullanıcının güvenilir takvimden girdiği tarihli altı vakit kaydedilir. Görev, ders, günlük/haftalık program ve hatırlatmalar yerel JSON'da saklanır. iPhone takvimine 31 günlük ICS aktarımı, her olay için VALARM içerir. Bu bir cihaz uygulaması veya otomatik bileklik senkronizasyonu değildir.
+
+```sh
+cd ~/band8-lab/band-studio
+python companion/server.py
+```
+
+Android tarayıcısında http://127.0.0.1:8765 açılır. Veri varsayılan olarak ~/.band-studio/planner.json altında kalır. iPhone'a aktarım için arayüzden ICS indirilir ve iPhone Takvim'e içe aktarılır. iPhone Takvim bildirimleri ve Mi Fitness bildirim iletimi kullanıcı tarafından etkinleştirilmelidir; iOS aktarımı ve fiziksel Band 8 üzerinde henüz test edilmemiştir. Aynı takvimin tekrar içe aktarılması bazı takvim uygulamalarında çift kayıt oluşturabilir. Android tabletin bildirimleri iPhone'a eşleştirilmiş bilekliğe doğrudan gitmez.
+
+```sh
+python -m unittest discover -s companion -v
+```
+
+Cihaz eşleştirmesi, auth key, firmware ve BLE üzerinde işlem yapılmaz.

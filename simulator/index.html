@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BAND STUDIO V8 — Canlı Simülatör (Gerçek Şema)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="layout">
+    <section class="stage">
+      <div class="bezel">
+        <canvas id="simCanvas" width="192" height="490"></canvas>
+      </div>
+      <div class="badges">
+        <span id="badgeOpr" class="badge ok">OPR: 0%</span>
+        <span id="badgeBounds" class="badge ok">V8 Sınır: OK</span>
+      </div>
+    </section>
+
+    <section class="controls">
+      <div class="top-bar">
+        <select id="simFace" style="flex:1"></select>
+        <button id="btnLoadJson">designs.json Yükle</button>
+        <input type="file" id="simJsonInput" accept=".json" hidden />
+      </div>
+
+      <div class="row">
+        <label>Saat Modu</label>
+        <select id="clockMode">
+          <option value="live">Gerçek Zamanlı (1x)</option>
+          <option value="fast60">Hızlandırılmış (60x)</option>
+          <option value="manual">Manuel</option>
+        </select>
+        <span id="clockVal">--:--</span>
+      </div>
+
+      <div class="row"><label>Manuel Dakika</label><input type="range" id="manualMin" min="0" max="1439" value="754" /><span id="manualVal">12:34</span></div>
+      <div class="row"><label>Pil (0841)</label><input type="range" id="valBat" min="0" max="100" value="89" /><span id="lblBat">089</span></div>
+      <div class="row"><label>Adım (0821)</label><input type="range" id="valSteps" min="0" max="99999" step="100" value="6428" /><span id="lblSteps">06428</span></div>
+      <div class="row"><label>Nabız (0822)</label><input type="range" id="valHr" min="45" max="190" value="72" /><span id="lblHr">072</span></div>
+
+      <div class="top-bar">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" id="chkAod" /> AOD Simülasyonu (Çevrimdışı)</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" id="chkBounds" checked /> V8 Widget Sınır Kutuları</label>
+      </div>
+      <div id="infoBox" style="font-size:12px;color:#94a3b8;line-height:1.6;"></div>
+    </section>
+  </div>
+
+  <script src="designs_data.js"></script>
+  <script src="simulator.js"></script>
+</body>
+</html>

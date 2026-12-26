@@ -1,6 +1,6 @@
 # Band Studio — Günüm
 
-Android Termux (Python 3.11+), internet veya BLE gerektirmez. Güncel namaz vakitleri **tahmin edilmez**; kullanıcının güvenilir takvimden girdiği tarihli altı vakit kaydedilir. Görev, ders, günlük/haftalık program ve hatırlatmalar yerel JSON'da saklanır. iPhone takvimine 31 günlük ICS aktarımı, her olay için VALARM içerir. Bu bir cihaz uygulaması veya otomatik bileklik senkronizasyonu değildir.
+Android Termux (Python 3.11+), internet veya BLE gerektirmez. Güvenilir takvimden elle vakit girişi veya isteğe bağlı AlAdhan aylık hesaplama (yöntem 13; resmî Diyanet takvimi değildir) kullanılabilir. Hesaplanan vakitler önizlenir, kaynak etiketiyle kaydedilir ve elle girilmiş vakitler korunur. AlAdhan bağlantısı internet gerektirir; canlı API bu çalışma ortamında test edilmemiştir. Belgeler: https://aladhan.com/prayer-times-api . Görev, ders, günlük/haftalık program ve hatırlatmalar yerel JSON'da saklanır. iPhone takvimine 31 günlük ICS aktarımı, her olay için VALARM içerir. Bu bir cihaz uygulaması veya otomatik bileklik senkronizasyonu değildir.
 
 ```sh
 cd ~/band8-lab/band-studio

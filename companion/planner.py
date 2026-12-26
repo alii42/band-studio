@@ -48,6 +48,10 @@ def validate(data):
             raise ValueError("Geçersiz veya yinelenen kayıt kimliği")
         ids.add(ident)
         row=dict(id=ident,kind=kind,title=title.strip(),time=t,alarm=alarm,done=done)
+        if "source" in item:
+            source=item["source"]
+            if not isinstance(source,str) or len(source)>200: raise ValueError("Kaynak geçersiz")
+            row["source"]=source
         if day: row["date"]=day
         if weekdays is not None: row["weekdays"]=sorted(set(weekdays))
         out.append(row)
@@ -91,7 +95,7 @@ def calendar(data,start,days=31):
     for at,item in sorted(occurrences(data,start,days),key=lambda p:p[0]):
         utc=at.astimezone(timezone.utc)
         fmt=lambda d:d.strftime("%Y%m%dT%H%M%SZ")
-        lines.extend(["BEGIN:VEVENT",f"UID:{item['id']}-{at.date().isoformat()}@band-studio.local",f"DTSTAMP:{stamp}",f"DTSTART:{fmt(utc)}",f"DTEND:{fmt(utc+timedelta(minutes=1))}",f"SUMMARY:{escape(item['title'])}","BEGIN:VALARM",f"TRIGGER:-PT{item['alarm']}M" if item["alarm"] else "TRIGGER:PT0M","ACTION:DISPLAY",f"DESCRIPTION:{escape(item['title'])}","END:VALARM","END:VEVENT"])
+        lines.extend(["BEGIN:VEVENT",f"UID:{item['id']}-{at.date().isoformat()}@band-studio.local",f"DTSTAMP:{stamp}",f"DTSTART:{fmt(utc)}",f"DTEND:{fmt(utc+timedelta(minutes=1))}",f"SUMMARY:{escape(item['title'])}",f"DESCRIPTION:{escape(item.get('source','Band Studio'))}","BEGIN:VALARM",f"TRIGGER:-PT{item['alarm']}M" if item["alarm"] else "TRIGGER:PT0M","ACTION:DISPLAY",f"DESCRIPTION:{escape(item['title'])}","END:VALARM","END:VEVENT"])
     lines.append("END:VCALENDAR")
     return "\r\n".join(map(fold,lines))+"\r\n"
 

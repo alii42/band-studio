@@ -5,6 +5,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 import argparse, json, secrets
 from planner import validate, save, calendar, next_events
+from prayer import fetch_month
 
 ROOT=Path(__file__).resolve().parent
 TOKEN=secrets.token_urlsafe(32)
@@ -47,11 +48,14 @@ def main():
         def do_POST(self):
             if not self.trusted() or self.headers.get("X-Band-Token")!=TOKEN or self.headers.get("Content-Type")!="application/json":
                 return self.json({"error":"Forbidden"},403)
-            if self.path!="/api/state": return self.json({"error":"Not found"},404)
+            if self.path not in ("/api/state","/api/prayer-preview"): return self.json({"error":"Not found"},404)
             try:
                 n=int(self.headers.get("Content-Length","0"))
                 if not 0<n<=2_000_000: raise ValueError("Invalid request size")
-                data=save(path,json.loads(self.rfile.read(n)))
+                body=json.loads(self.rfile.read(n))
+                if self.path=="/api/prayer-preview":
+                    return self.json({"events":fetch_month(body["city"],body["month"],body.get("school",0))})
+                data=save(path,body)
                 self.json({"data":data,"upcoming":next_events(data)})
             except Exception as e: self.json({"error":str(e)},400)
     print(f"Band Studio: http://127.0.0.1:{args.port}",flush=True)

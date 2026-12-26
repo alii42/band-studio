@@ -1,6 +1,6 @@
 import unittest
-from datetime import date, datetime
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfoNotFoundError
 from unittest.mock import patch
 from tempfile import TemporaryDirectory
 from pathlib import Path
@@ -17,7 +17,7 @@ class PlannerTests(unittest.TestCase):
         self.assertNotIn("Bitti",s)
         self.assertEqual(s.count("BEGIN:VEVENT"),2)
     def test_upcoming(self):
-        rows=next_events(self.data,datetime(2026,12,26,11,tzinfo=ZoneInfo("Europe/Istanbul")))
+        rows=next_events(self.data,datetime(2026,12,26,11,tzinfo=timezone(timedelta(hours=3))))
         self.assertEqual(rows[0]["title"],"Öğle")
         self.assertEqual(rows[0]["minutes"],90)
     def test_invalid_prayer(self):
